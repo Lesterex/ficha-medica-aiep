@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ficha Médica - Registro de pacientes</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#172033;background:#f3f6fa}
+*{box-sizing:border-box} body{margin:0;padding:24px}.app{max-width:1050px;margin:auto;background:white;border:1px solid #d9e2ee;border-radius:14px;box-shadow:0 8px 25px #00000012;overflow:hidden}
+header{background:#0b3d6e;color:white;padding:22px 28px}header h1{margin:0;font-size:26px}header p{margin:6px 0 0;color:#dce9f5}
+main{padding:24px 28px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px}input,select,textarea{width:100%;padding:10px 12px;border:1px solid #b7c5d5;border-radius:7px;font-size:15px;background:#fff}textarea{min-height:88px;resize:vertical}.error{font-size:12px;color:#b42318;min-height:14px}.invalid{border-color:#d92d20;background:#fff7f6}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.actions button,.search button{border:0;border-radius:7px;padding:10px 18px;font-weight:700;cursor:pointer}.primary{background:#0b5cab;color:white}.secondary{background:#e7edf5;color:#172033}.danger{background:#b42318;color:white}.search{margin-top:28px;padding-top:22px;border-top:1px solid #e2e8f0}.searchline{display:flex;gap:10px}.searchline input{flex:1}.results{margin-top:14px}.card{padding:12px 14px;border:1px solid #d6e0eb;border-radius:8px;margin:8px 0;background:#fbfdff}.status{margin-top:16px;padding:10px 12px;border-radius:7px;display:none}.ok{display:block;background:#ecfdf3;color:#067647;border:1px solid #abefc6}.bad{display:block;background:#fef3f2;color:#b42318;border:1px solid #fecdca}.note{font-size:12px;color:#667085;margin-top:6px}@media(max-width:720px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.searchline{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>Ficha Médica</h1><p>Ingreso, actualización y búsqueda de pacientes</p></header>
+<main>
+<form id="medicalForm" novalidate>
+<div class="grid">
+<div class="field"><label for="rut">RUT *</label><input id="rut" name="rut" placeholder="12.345.678-5" maxlength="12"><div class="error" id="e-rut"></div></div>
+<div class="field"><label for="nombres">Nombres *</label><input id="nombres" name="nombres" maxlength="60"><div class="error" id="e-nombres"></div></div>
+<div class="field"><label for="apellidos">Apellidos *</label><input id="apellidos" name="apellidos" maxlength="60"><div class="error" id="e-apellidos"></div></div>
+<div class="field"><label for="direccion">Dirección *</label><input id="direccion" name="direccion" maxlength="100"><div class="error" id="e-direccion"></div></div>
+<div class="field"><label for="ciudad">Ciudad *</label><input id="ciudad" name="ciudad" maxlength="60"><div class="error" id="e-ciudad"></div></div>
+<div class="field"><label for="telefono">Teléfono *</label><input id="telefono" name="telefono" placeholder="+56912345678" maxlength="15"><div class="error" id="e-telefono"></div></div>
+<div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" maxlength="100"><div class="error" id="e-email"></div></div>
+<div class="field"><label for="fechaNacimiento">Fecha de nacimiento *</label><input id="fechaNacimiento" name="fechaNacimiento" type="date"><div class="error" id="e-fechaNacimiento"></div></div>
+<div class="field"><label for="estadoCivil">Estado civil *</label><select id="estadoCivil" name="estadoCivil"><option value="">Seleccione...</option><option>Soltero/a</option><option>Casado/a</option><option>Divorciado/a</option><option>Viudo/a</option><option>Acuerdo de unión civil</option></select><div class="error" id="e-estadoCivil"></div></div>
+<div class="field full"><label for="comentarios">Comentarios *</label><textarea id="comentarios" name="comentarios" maxlength="500" placeholder="Antecedentes u observaciones relevantes (mínimo 5 caracteres)"></textarea><div class="error" id="e-comentarios"></div></div>
+</div>
+<div class="actions"><button type="submit" class="primary">Guardar</button><button type="button" class="secondary" id="btnClear">Limpiar</button><button type="button" class="danger" id="btnClose">Cerrar</button></div>
+<div id="status" class="status"></div><div class="note">Los registros se almacenan en el navegador mediante localStorage para fines demostrativos.</div>
+</form>
+<section class="search"><h2>Buscar usuario por apellido</h2><div class="searchline"><input id="searchSurname" placeholder="Ingrese apellido"><button type="button" class="primary" id="btnSearch">Buscar</button></div><div class="error" id="e-search"></div><div id="results" class="results"></div></section>
+</main></div>
+<script>
+const form=document.getElementById('medicalForm');
+const statusBox=document.getElementById('status');
+const fields=['rut','nombres','apellidos','direccion','ciudad','telefono','email','fechaNacimiento','estadoCivil','comentarios'];
+function normalizeRut(v){return v.replace(/\./g,'').replace(/-/g,'').trim().toUpperCase()}
+function validRut(v){const r=normalizeRut(v);if(!/^\d{7,8}[0-9K]$/.test(r))return false;const body=r.slice(0,-1),dv=r.slice(-1);let sum=0,m=2;for(let i=body.length-1;i>=0;i--){sum+=Number(body[i])*m;m=m===7?2:m+1}const x=11-(sum%11);const calc=x===11?'0':x===10?'K':String(x);return calc===dv}
+function err(id,msg){const input=document.getElementById(id);document.getElementById('e-'+id).textContent=msg||'';input.classList.toggle('invalid',!!msg)}
+function validate(){let ok=true;fields.forEach(f=>err(f,''));const val=id=>document.getElementById(id).value.trim();
+if(!validRut(val('rut'))){err('rut','Ingrese un RUT chileno válido.');ok=false}
+if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]{2,60}$/.test(val('nombres'))){err('nombres','Ingrese nombres válidos, sin números.');ok=false}
+if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]{2,60}$/.test(val('apellidos'))){err('apellidos','Ingrese apellidos válidos, sin números.');ok=false}
+if(val('direccion').length<5){err('direccion','La dirección debe tener al menos 5 caracteres.');ok=false}
+if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ .-]{2,60}$/.test(val('ciudad'))){err('ciudad','Ingrese una ciudad válida.');ok=false}
+if(!/^\+?\d{8,12}$/.test(val('telefono').replace(/\s/g,''))){err('telefono','Ingrese un teléfono de 8 a 12 dígitos.');ok=false}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))){err('email','Ingrese un correo electrónico válido.');ok=false}
+const fd=val('fechaNacimiento');if(!fd || new Date(fd+'T00:00:00')>new Date()){err('fechaNacimiento','Ingrese una fecha válida que no sea futura.');ok=false}
+if(!val('estadoCivil')){err('estadoCivil','Seleccione un estado civil.');ok=false}
+if(val('comentarios').length<5){err('comentarios','Ingrese un comentario de al menos 5 caracteres.');ok=false}
+return ok}
+function getRecords(){try{return JSON.parse(localStorage.getItem('medicalRecords')||'[]')}catch(e){return []}}
+function setRecords(r){localStorage.setItem('medicalRecords',JSON.stringify(r))}
+function show(msg,good=true){statusBox.textContent=msg;statusBox.className='status '+(good?'ok':'bad')}
+form.addEventListener('submit',e=>{e.preventDefault();if(!validate()){show('No fue posible guardar: revise los campos destacados.',false);return}const data={};fields.forEach(f=>data[f]=document.getElementById(f).value.trim());const records=getRecords(),key=normalizeRut(data.rut);const idx=records.findIndex(r=>normalizeRut(r.rut)===key);if(idx>=0){if(!confirm('El RUT ya existe. ¿Desea sobrescribir el registro?')){show('Operación cancelada; el registro existente no fue modificado.',false);return}records[idx]=data;setRecords(records);show('Registro actualizado correctamente.')}else{records.push(data);setRecords(records);show('Nuevo registro guardado correctamente.')}});
+document.getElementById('btnClear').addEventListener('click',()=>{form.reset();fields.forEach(f=>err(f,''));statusBox.className='status';statusBox.textContent='';document.getElementById('results').innerHTML='';document.getElementById('searchSurname').value='';document.getElementById('e-search').textContent='';});
+document.getElementById('btnClose').addEventListener('click',()=>{if(confirm('¿Desea cerrar el formulario?')){show('Formulario cerrado. Puede cerrar esta pestaña de forma segura.');form.reset();fields.forEach(f=>document.getElementById(f).disabled=true);document.querySelectorAll('button').forEach(b=>b.disabled=true);}});
+document.getElementById('btnSearch').addEventListener('click',()=>{const q=document.getElementById('searchSurname').value.trim().toLowerCase(),e=document.getElementById('e-search'),out=document.getElementById('results');out.innerHTML='';if(q.length<2){e.textContent='Ingrese al menos 2 caracteres del apellido.';return}e.textContent='';const matches=getRecords().filter(r=>r.apellidos.toLowerCase().includes(q));if(!matches.length){out.innerHTML='<div class="card">No se encontraron usuarios con ese apellido.</div>';return}matches.forEach(r=>{const d=document.createElement('div');d.className='card';d.textContent=`${r.nombres} ${r.apellidos} — RUT: ${r.rut} — ${r.ciudad} — ${r.email}`;out.appendChild(d)})});
+// Modos de demostración para capturas de pantalla del informe.
+const demo=new URLSearchParams(location.search).get('demo');
+if(demo==='errors'){document.getElementById('rut').value='12.345.678-9';document.getElementById('nombres').value='Ana2';document.getElementById('apellidos').value='';document.getElementById('direccion').value='x';document.getElementById('ciudad').value='123';document.getElementById('telefono').value='abc';document.getElementById('email').value='correo@';document.getElementById('fechaNacimiento').value='2099-01-01';document.getElementById('comentarios').value='no';validate();show('No fue posible guardar: revise los campos destacados.',false)}
+</script>
+</body></html>
